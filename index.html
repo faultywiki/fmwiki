@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faulty Wiki</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #ef4444;
+      --ff: #22c55e;
+      --vox: #a855f7;
+      --fatal: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Source Sans 3', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      font-size: 16px;
+    }
+    /* Левая панель (на ПК) */
+    aside {
+      width: 280px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand {
+      font-size: 1.55rem;
+      font-weight: 900;
+      margin: 0;
+      color: var(--accent);
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      text-decoration: none;
+      line-height: 1.05;
+    }
+    .game-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .game-tab {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .game-tab img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+    }
+    .game-tab.active[data-game="all"] { border-color: var(--accent); color: var(--accent); }
+    .game-tab.active[data-game="fruitforager"] { border-color: var(--ff); color: var(--ff); }
+    .game-tab.active[data-game="voxelia"] { border-color: var(--vox); color: var(--vox); }
+    .game-tab.active[data-game="fatalfloors"] { border-color: var(--fatal); color: var(--fatal); }
+
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger { background: var(--danger); color: #fff; }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .nav-item {
+      padding: 7px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-item:hover { background: rgba(56, 189, 248, 0.12); }
+    .nav-item.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Основной контент */
+    main {
+      flex: 1;
+      padding: 28px 36px;
+      max-width: 960px;
+      width: 100%;
+    }
+    .breadcrumbs {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .breadcrumbs a { color: var(--accent); text-decoration: none; }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .toolbar h2 { margin: 0 auto 0 0; font-size: 2rem; font-weight: 900; }
+
+    /* Стили контента и таблиц */
+    .content table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 14px 0;
+    }
+    .content th, .content td {
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+      min-width: 60px;
+    }
+    .content th { background: var(--panel); font-weight: 700; }
+    .content code {
+      background: var(--panel);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .content a { color: var(--accent); }
+
+    /* Визуальный редактор (как в Miraheze) */
+    #editor-wrap { display: none; }
+    .ve-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .ve-toolbar button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .ve-toolbar button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--bg);
+    }
+    #ve-editor {
+      min-height: 380px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      padding: 16px;
+      outline: none;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    #ve-editor:focus {
+      border-color: var(--accent);
+    }
+
+    /* Модалки */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .status { font-size: 0.8rem; color: var(--muted); }
+
+    /* Нижняя панель для телефонов */
+    .mobile-bar {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 6px 14px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 50;
+    }
+    .mobile-brand {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.95;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: var(--accent);
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .mobile-games {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .mobile-game-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .mobile-game-btn:active { transform: scale(0.92); }
+    .mobile-game-btn.active[data-game="fruitforager"] { border-color: var(--ff); }
+    .mobile-game-btn.active[data-game="fatalfloors"] { border-color: var(--fatal); }
+    .mobile-game-btn.active[data-game="voxelia"] { border-color: var(--vox); }
+    .mobile-game-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      aside {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 12px 14px;
+      }
+      aside .brand, aside .game-tabs { display: none; }
+      main {
+        padding: 18px 14px 92px 14px;
+      }
+      .toolbar h2 { font-size: 1.55rem; }
+      .mobile-bar { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+<aside>
+  <a class="brand" href="#/">FAULTY<br>WIKI</a>
+  <div class="game-tabs">
+    <a class="game-tab" data-game="all" href="#/">Все игры</a>
+    <a class="game-tab" data-game="fruitforager" href="#/fruitforager">
+      <img src="apple.png" alt="FF">Fruit Forager
+    </a>
+    <a class="game-tab" data-game="fatalfloors" href="#/fatalfloors">
+      <img src="fatal.png" alt="FFl">Fatal Floors
+    </a>
+    <a class="game-tab" data-game="voxelia" href="#/voxelia">
+      <img src="voxelia.png" alt="Vx">Voxelia
+    </a>
+  </div>
+  <input type="text" id="search" placeholder="Поиск страниц..." oninput="renderNav()" />
+  <button onclick="openNewPageModal()">+ Новая страница</button>
+  <div class="nav-list" id="nav-list"></div>
+  <button class="secondary" onclick="openSettings()">⚙️ Настройки GitHub</button>
+  <div class="status" id="status">Режим: локальный</div>
+</aside>
+
+<main>
+  <div class="breadcrumbs" id="breadcrumbs"></div>
+  <div class="toolbar">
+    <h2 id="page-title">Загрузка...</h2>
+    <button id="edit-btn" onclick="startEdit()">✏️ Редактировать</button>
+    <button id="save-btn" style="display:none" onclick="savePage()">💾 Сохранить</button>
+    <button id="cancel-btn" class="secondary" style="display:none" onclick="cancelEdit()">Отмена</button>
+    <button id="delete-btn" class="danger" style="display:none" onclick="deletePage()">Удалить</button>
+  </div>
+
+  <div id="view-area" class="content"></div>
+
+  <!-- Визуальный редактор как в Miraheze -->
+  <div id="editor-wrap">
+    <div class="ve-toolbar">
+      <button type="button" onclick="fmt('bold')" title="Жирный"><b>B</b></button>
+      <button type="button" onclick="fmt('italic')" title="Курсив"><i>I</i></button>
+      <button type="button" onclick="fmt('underline')" title="Подчёркнутый"><u>U</u></button>
+      <button type="button" onclick="fmtBlock('H2')">Заголовок 2</button>
+      <button type="button" onclick="fmtBlock('H3')">Заголовок 3</button>
+      <button type="button" onclick="fmtBlock('P')">Обычный</button>
+      <button type="button" onclick="fmt('insertUnorderedList')">• Список</button>
+      <button type="button" onclick="fmt('insertOrderedList')">1. Список</button>
+      <button type="button" onclick="insertLink()">🔗 Ссылка</button>
+      <button type="button" onclick="insertTable()">⊞ Таблица</button>
+      <button type="button" onclick="addTableRow()">+ Строка</button>
+      <button type="button" onclick="addTableCol()">+ Колонка</button>
+    </div>
+    <div id="ve-editor" class="content" contenteditable="true"></div>
+  </div>
+</main>
+
+<!-- Нижняя панель для телефонов -->
+<nav class="mobile-bar">
+  <a class="mobile-brand" href="#/">
+    <span>Faulty</span>
+    <span>Wiki</span>
+  </a>
+  <div class="mobile-games">
+    <a class="mobile-game-btn" data-game="fruitforager" href="#/fruitforager" title="Fruit Forager">
+      <img src="apple.png" alt="Fruit Forager">
+    </a>
+    <a class="mobile-game-btn" data-game="fatalfloors" href="#/fatalfloors" title="Fatal Floors">
+      <img src="fatal.png" alt="Fatal Floors">
+    </a>
+    <a class="mobile-game-btn" data-game="voxelia" href="#/voxelia" title="Voxelia">
+      <img src="voxelia.png" alt="Voxelia">
+    </a>
+  </div>
+</nav>
+
+<!-- Модалка создания страницы -->
+<div class="modal" id="new-page-modal">
+  <div class="modal-box">
+    <h3 style="margin:0">Новая страница</h3>
+    <select id="new-game">
+      <option value="fruitforager">Fruit Forager (#/fruitforager/...)</option>
+      <option value="fatalfloors">Fatal Floors (#/fatalfloors/...)</option>
+      <option value="voxelia">Voxelia (#/voxelia/...)</option>
+    </select>
+    <input type="text" id="new-slug" placeholder="Адрес (англ., например: tickets или blocks)" />
+    <input type="text" id="new-title" placeholder="Заголовок страницы (например: Билеты / Tickets)" />
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+      <button class="secondary" onclick="closeNewPageModal()">Отмена</button>
+      <button onclick="createNewPage()">Создать</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка GitHub -->
+<div class="modal" id="settings-modal">
+  <div class="modal-box">
+    <h3 style="margin:0">Подключение GitHub</h3>
+    <p style="margin:0; font-size:0.85rem; color:var(--muted)">
+      Чтобы правки сохранялись для всех, укажи репозиторий и свой GitHub Token (с правом <b>repo</b>). Токен хранится только в твоём браузере.
+    </p>
+    <input type="text" id="gh-owner" placeholder="Твой ник на GitHub (owner)" />
+    <input type="text" id="gh-repo" placeholder="Название репозитория (repo)" />
+    <input type="text" id="gh-branch" placeholder="Ветка (обычно main)" value="main" />
+    <input type="password" id="gh-token" placeholder="GitHub Personal Access Token (ghp_...)" />
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+      <button class="secondary" onclick="closeSettings()">Закрыть</button>
+      <button onclick="saveSettings()">Сохранить настройки</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAME_NAMES = {
+  all: "Faulty Wiki",
+  fruitforager: "Fruit Forager",
+  fatalfloors: "Fatal Floors",
+  voxelia: "Voxelia"
+};
+
+const DEFAULT_PAGES = {
+  "home": {
+    game: "all",
+    title: "Главная страница Faulty Wiki",
+    content: `<p>Добро пожаловать на <b>Faulty Wiki</b> — фанатскую базу знаний по всем играм от <b>FaultyMarkus</b>.</p>
+<h2>Игры</h2>
+<ul>
+  <li><a href="#/fruitforager">Fruit Forager</a> — сбор фруктов, мутации, зоны и постройка базы.</li>
+  <li><a href="#/fatalfloors">Fatal Floors</a> — лифтовая игра с этажами и сущностями.</li>
+  <li><a href="#/voxelia">Voxelia</a> — воксельная песочница.</li>
+</ul>
+<p>Нажми <b>«Редактировать»</b>, чтобы править текст и вставлять таблицы кнопками сверху, прямо как в Miraheze.</p>`
+  },
+  "fruitforager": {
+    game: "fruitforager",
+    title: "Fruit Forager",
+    content: `<p><b>Fruit Forager</b> — игра в Roblox от FaultyMarkus.</p>
+<h2>Разделы</h2>
+<ul>
+  <li><a href="#/fruitforager/fruits">Фрукты и редкости</a></li>
+  <li><a href="#/fruitforager/mutations">Мутации</a></li>
+  <li><a href="#/fruitforager/zones">Локации и зоны</a></li>
+</ul>`
+  },
+  "fruitforager/fruits": {
+    game: "fruitforager",
+    title: "Фрукты (Fruit Forager)",
+    content: `<p>В индексе игры <b>50 фруктов</b>, разделённых по редкости: Common, Uncommon, Rare, Epic, Legendary, Mythic, Unique, Limited, Consumable.</p>
+<table>
+  <tr><th>Фрукт</th><th>Редкость</th><th>Цена</th></tr>
+  <tr><td>Banana</td><td>Uncommon</td><td>14</td></tr>
+  <tr><td>Fig</td><td>Rare</td><td>98</td></tr>
+  <tr><td>Tarap</td><td>Rare</td><td>—</td></tr>
+  <tr><td>Tourmaline Tarap</td><td>Mythic</td><td>—</td></tr>
+</table>`
+  },
+  "fruitforager/mutations": {
+    game: "fruitforager",
+    title: "Мутации (Fruit Forager)",
+    content: `<table>
+  <tr><th>Мутация</th><th>Множитель</th></tr>
+  <tr><td>Juicy</td><td>1.5x</td></tr>
+  <tr><td>Wet</td><td>2x</td></tr>
+  <tr><td>Moonlit</td><td>2x</td></tr>
+  <tr><td>Golden</td><td>2.5x</td></tr>
+  <tr><td>Rainbow</td><td>3x</td></tr>
+  <tr><td>Tourmaline</td><td>4x</td></tr>
+</table>`
+  },
+  "fruitforager/zones": {
+    game: "fruitforager",
+    title: "Локации и зоны",
+    content: `<table>
+  <tr><th>Зона</th><th>Уровень / Вход</th></tr>
+  <tr><td>Spawn & Forest</td><td>Ур. 0</td></tr>
+  <tr><td>Desert</td><td>Ур. 5</td></tr>
+  <tr><td>Tundra</td><td>Ур. 10</td></tr>
+  <tr><td>Autumn Forest & The Mines</td><td>Ур. 15</td></tr>
+  <tr><td>Volcano</td><td>Ур. 20</td></tr>
+  <tr><td>Crystal Cliff</td><td>Ур. 30</td></tr>
+</table>`
+  },
+  "fatalfloors": {
+    game: "fatalfloors",
+    title: "Fatal Floors",
+    content: `<p><b>Fatal Floors</b> — лифтовая игра от FaultyMarkus.</p>
+<ul><li><a href="#/fatalfloors/entities">Этажи и сущности</a></li></ul>`
+  },
+  "fatalfloors/entities": {
+    game: "fatalfloors",
+    title: "Этажи и сущности (Fatal Floors)",
+    content: `<p>Нажми <b>«Редактировать»</b>, чтобы добавить этажи и сущности.</p>`
+  },
+  "voxelia": {
+    game: "voxelia",
+    title: "Voxelia",
+    content: `<p><b>Voxelia</b> — игра от FaultyMarkus.</p>
+<ul><li><a href="#/voxelia/blocks">Блоки</a></li></ul>`
+  },
+  "voxelia/blocks": {
+    game: "voxelia",
+    title: "Блоки (Voxelia)",
+    content: `<p>Нажми <b>«Редактировать»</b>, чтобы добавить блоки.</p>`
+  }
+};
+
+let pages = {};
+let currentPath = "home";
+let currentGameFilter = "all";
+let isEditing = false;
+
+function getGH() {
+  return {
+    owner: localStorage.getItem("gh_owner") || "",
+    repo: localStorage.getItem("gh_repo") || "",
+    branch: localStorage.getItem("gh_branch") || "main",
+    token: localStorage.getItem("gh_token") || ""
+  };
+}
+function setStatus(msg) {
+  document.getElementById("status").textContent = msg;
+}
+
+async function loadData() {
+  try {
+    const res = await fetch("./data.json?t=" + Date.now());
+    if (res.ok) {
+      pages = await res.json();
+      setStatus("Загружено с сайта (data.json)");
+    } else throw new Error();
+  } catch {
+    const saved = localStorage.getItem("faulty_wiki_pages");
+    pages = saved ? JSON.parse(saved) : structuredClone(DEFAULT_PAGES);
+    setStatus("Локальный режим (нет data.json)");
+  }
+  handleRoute();
+}
+
+function getHashPath() {
+  return location.hash.replace(/^#\/?/, "").replace(/\/+$/, "") || "home";
+}
+
+function handleRoute() {
+  const path = getHashPath();
+  if (GAME_NAMES[path] && path !== "all") {
+    currentGameFilter = path;
+  } else if (path === "home") {
+    currentGameFilter = "all";
+  } else if (pages[path]) {
+    currentGameFilter = pages[path].game || "all";
+  }
+
+  if (pages[path]) {
+    selectPage(path);
+  } else {
+    currentPath = path;
+    isEditing = false;
+    document.getElementById("breadcrumbs").innerHTML = `<a href="#/">Faulty Wiki</a> / ${path}`;
+    document.getElementById("page-title").textContent = "Страница не найдена";
+    document.getElementById("view-area").innerHTML = `<p>Страницы <code>#/${path}</code> ещё нет.</p><button onclick="openNewPageModal('${path}')">Создать эту страницу</button>`;
+    document.getElementById("view-area").style.display = "block";
+    document.getElementById("editor-wrap").style.display = "none";
+    document.getElementById("edit-btn").style.display = "none";
+    document.getElementById("save-btn").style.display = "none";
+    document.getElementById("cancel-btn").style.display = "none";
+    document.getElementById("delete-btn").style.display = "none";
+    renderNav();
+  }
+}
+
+function renderNav() {
+  document.querySelectorAll(".game-tab, .mobile-game-btn").forEach(el => {
+    el.classList.toggle("active", el.dataset.game === currentGameFilter);
+  });
+
+  const q = document.getElementById("search").value.toLowerCase().trim();
+  const list = document.getElementById("nav-list");
+  list.innerHTML = "";
+
+  Object.entries(pages).forEach(([path, page]) => {
+    if (currentGameFilter !== "all" && page.game !== currentGameFilter && path !== "home") return;
+    if (q && !page.title.toLowerCase().includes(q) && !page.content.toLowerCase().includes(q) && !path.toLowerCase().includes(q)) return;
+
+    const a = document.createElement("a");
+    a.className = "nav-item" + (path === currentPath ? " active" : "");
+    a.href = "#/" + (path === "home" ? "" : path);
+    a.innerHTML = `<span>${page.title}</span><span class="badge">${path === "home" ? "home" : page.game}</span>`;
+    list.appendChild(a);
+  });
+}
+
+function selectPage(path) {
+  isEditing = false;
+  currentPath = path;
+  const page = pages[path];
+  const parts = path.split("/");
+  let bc = `<a href="#/">Faulty Wiki</a>`;
+  if (path !== "home") {
+    let acc = "";
+    parts.forEach((p, idx) => {
+      acc = acc ? `${acc}/${p}` : p;
+      bc += idx === parts.length - 1 ? ` / ${p}` : ` / <a href="#/${acc}">${GAME_NAMES[p] || p}</a>`;
+    });
+  }
+  document.getElementById("breadcrumbs").innerHTML = bc;
+  document.getElementById("page-title").textContent = page.title;
+  document.getElementById("view-area").innerHTML = page.content || "";
+  document.getElementById("view-area").style.display = "block";
+  document.getElementById("editor-wrap").style.display = "none";
+  document.getElementById("edit-btn").style.display = "inline-block";
+  document.getElementById("save-btn").style.display = "none";
+  document.getElementById("cancel-btn").style.display = "none";
+  document.getElementById("delete-btn").style.display = "none";
+  renderNav();
+}
+
+function startEdit() {
+  isEditing = true;
+  const ve = document.getElementById("ve-editor");
+  ve.innerHTML = pages[currentPath].content || "<p></p>";
+  document.getElementById("view-area").style.display = "none";
+  document.getElementById("editor-wrap").style.display = "block";
+  document.getElementById("edit-btn").style.display = "none";
+  document.getElementById("save-btn").style.display = "inline-block";
+  document.getElementById("cancel-btn").style.display = "inline-block";
+  if (currentPath !== "home") {
+    document.getElementById("delete-btn").style.display = "inline-block";
+  }
+  ve.focus();
+}
+
+function cancelEdit() { selectPage(currentPath); }
+
+/* Команды визуального редактора */
+function fmt(cmd, val = null) {
+  document.getElementById("ve-editor").focus();
+  document.execCommand(cmd, false, val);
+}
+function fmtBlock(tag) {
+  document.getElementById("ve-editor").focus();
+  document.execCommand("formatBlock", false, tag);
+}
+function insertLink() {
+  const url = prompt("Введи ссылку (например, #/fruitforager/zones или https://...):");
+  if (url) fmt("createLink", url);
+}
+function insertTable() {
+  const rows = Math.max(1, parseInt(prompt("Сколько строк?", "3"), 10) || 3);
+  const cols = Math.max(1, parseInt(prompt("Сколько колонок?", "2"), 10) || 2);
+  let html = "<table><tr>";
+  for (let c = 0; c < cols; c++) html += `<th>Заголовок ${c+1}</th>`;
+  html += "</tr>";
+  for (let r = 1; r < rows; r++) {
+    html += "<tr>";
+    for (let c = 0; c < cols; c++) html += "<td>Текст</td>";
+    html += "</tr>";
+  }
+  html += "</table><p></p>";
+  fmt("insertHTML", html);
+}
+function getActiveTable() {
+  const sel = window.getSelection();
+  if (!sel.rangeCount) return null;
+  let node = sel.anchorNode;
+  while (node && node.id !== "ve-editor") {
+    if (node.tagName === "TABLE") return node;
+    node = node.parentNode;
+  }
+  return null;
+}
+function addTableRow() {
+  const table = getActiveTable();
+  if (!table) return alert("Кликни внутрь таблицы, чтобы добавить строку.");
+  const cols = table.rows[0]?.cells.length || 2;
+  const tr = table.insertRow(-1);
+  for (let c = 0; c < cols; c++) {
+    const td = tr.insertCell(-1);
+    td.textContent = "Текст";
+  }
+}
+function addTableCol() {
+  const table = getActiveTable();
+  if (!table) return alert("Кликни внутрь таблицы, чтобы добавить колонку.");
+  for (let r = 0; r < table.rows.length; r++) {
+    const cell = document.createElement(r === 0 ? "th" : "td");
+    cell.textContent = r === 0 ? "Заголовок" : "Текст";
+    table.rows[r].appendChild(cell);
+  }
+}
+
+/* Создание и удаление страниц */
+function openNewPageModal(prefillPath) {
+  if (prefillPath && prefillPath.includes("/")) {
+    const [g, ...rest] = prefillPath.split("/");
+    if (GAME_NAMES[g]) document.getElementById("new-game").value = g;
+    document.getElementById("new-slug").value = rest.join("/");
+  } else {
+    if (currentGameFilter !== "all") document.getElementById("new-game").value = currentGameFilter;
+    document.getElementById("new-slug").value = "";
+  }
+  document.getElementById("new-title").value = "";
+  document.getElementById("new-page-modal").classList.add("open");
+}
+function closeNewPageModal() {
+  document.getElementById("new-page-modal").classList.remove("open");
+}
+function createNewPage() {
+  const game = document.getElementById("new-game").value;
+  const slug = document.getElementById("new-slug").value.toLowerCase().trim().replace(/[^a-z0-9/_-]+/g, "-").replace(/^\/|\/$/g, "");
+  const title = document.getElementById("new-title").value.trim() || slug;
+  if (!slug) return alert("Укажи адрес страницы (на английском)");
+  const path = `${game}/${slug}`;
+  if (pages[path]) {
+    closeNewPageModal();
+    location.hash = "#/" + path;
+    return;
+  }
+  pages[path] = { game, title, content: `<p>Напиши текст здесь...</p>` };
+  localStorage.setItem("faulty_wiki_pages", JSON.stringify(pages));
+  closeNewPageModal();
+  location.hash = "#/" + path;
+  startEdit();
+}
+
+function deletePage() {
+  if (currentPath === "home") return;
+  if (!confirm(`Удалить страницу «${pages[currentPath].title}»?`)) return;
+  delete pages[currentPath];
+  localStorage.setItem("faulty_wiki_pages", JSON.stringify(pages));
+  pushToGitHub(`Delete page: ${currentPath}`);
+  location.hash = "#/";
+}
+
+async function savePage() {
+  pages[currentPath].content = document.getElementById("ve-editor").innerHTML;
+  isEditing = false;
+  localStorage.setItem("faulty_wiki_pages", JSON.stringify(pages));
+  selectPage(currentPath);
+  await pushToGitHub(`Update page: ${currentPath}`);
+}
+
+async function pushToGitHub(commitMsg) {
+  const gh = getGH();
+  if (!gh.owner || !gh.repo || !gh.token) {
+    setStatus("Сохранено локально (укажи GitHub в настройках)");
+    return;
+  }
+  setStatus("Сохраняю на GitHub...");
+  const apiUrl = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/data.json`;
+  const headers = {
+    "Authorization": `token ${gh.token}`,
+    "Accept": "application/vnd.github.v3+json",
+    "Content-Type": "application/json"
+  };
+  try {
+    let sha = undefined;
+    const getRes = await fetch(`${apiUrl}?ref=${gh.branch}`, { headers });
+    if (getRes.ok) sha = (await getRes.json()).sha;
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(pages, null, 2))));
+    const putRes = await fetch(apiUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ message: commitMsg, content: b64, branch: gh.branch, ...(sha ? { sha } : {}) })
+    });
+    if (putRes.ok) setStatus("Сохранено на GitHub! Обновится у всех через ~30 сек.");
+    else setStatus("Ошибка GitHub: " + ((await putRes.json()).message || putRes.status));
+  } catch (e) {
+    setStatus("Ошибка сети: " + e.message);
+  }
+}
+
+function openSettings() {
+  const gh = getGH();
+  document.getElementById("gh-owner").value = gh.owner;
+  document.getElementById("gh-repo").value = gh.repo;
+  document.getElementById("gh-branch").value = gh.branch;
+  document.getElementById("gh-token").value = gh.token;
+  document.getElementById("settings-modal").classList.add("open");
+}
+function closeSettings() {
+  document.getElementById("settings-modal").classList.remove("open");
+}
+function saveSettings() {
+  localStorage.setItem("gh_owner", document.getElementById("gh-owner").value.trim());
+  localStorage.setItem("gh_repo", document.getElementById("gh-repo").value.trim());
+  localStorage.setItem("gh_branch", document.getElementById("gh-branch").value.trim() || "main");
+  localStorage.setItem("gh_token", document.getElementById("gh-token").value.trim());
+  closeSettings();
+  setStatus("Настройки GitHub сохранены");
+}
+
+window.addEventListener("hashchange", handleRoute);
+loadData();
+</script>
+</body>
+</html>
